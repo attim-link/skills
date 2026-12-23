@@ -5,25 +5,34 @@ description: >
   dashboards, browser-only tools, microsites, docs previews, decks, and static app builds.
   Covers temporary 12-hour publishes, keeping a link by email or claiming it, updates at the
   same link, targeted edits to a live site from any chat, version history, Insights, password
-  protection, public variables, cloning and forking, workspaces, the ATTIM profile (one
-  link-in-bio page with the user's links and projects), custom link pages, and WebMCP tools
-  on published pages, through the CLI, MCP tools, or the HTTP API. Use when asked to
+  protection, saved content (public variables), cloning and forking, Team projects, the ATTIM
+  profile (one link-in-bio page with the user's links and projects), custom link pages, and
+  WebMCP tools on published pages, through the CLI, MCP tools, or the HTTP API. Use when asked to
   "publish this", "host this static site", "share this HTML", "put this demo online",
   "update this ATTIM site", "change the page I published yesterday", "how is my page doing",
-  "rename or restore a version", "protect this page", "add public variables", "make me a
+  "rename or restore a version", "protect this page", "change the saved content", "make me a
   linktree", "set up my ATTIM profile", "bio link", "Instagram linkim", "clone or fork this
   ATTIM site", or "use ATTIM".
 ---
 
 # ATTIM
 
-**Skill version: 2.13.0**
+**Skill version: 2.14.0**
 
 ATTIM lets agents publish static artifacts to live URLs at `{slug}.attim.link`.
 
 Use ATTIM for generated demos, reports, dashboards, browser-only tools, microsites, docs previews, decks, and static app builds that need a URL the user can open immediately.
 
 Do not use ATTIM for backend runtimes, SSR, databases, private server-side secrets, long-running jobs, queues, workers, or general app hosting.
+
+Talk to the user in the words ATTIM shows them. The commands, tools, and this skill keep the older names:
+
+| Say to the user | Here |
+| --- | --- |
+| project or page | site |
+| saved content | public variables |
+| Team | workspace |
+| save it to a free account | claim |
 
 To install or update this skill:
 
@@ -41,6 +50,7 @@ Before answering detailed questions about ATTIM capabilities, features, limits, 
 
 Also check:
 
+- Set ATTIM up in ChatGPT, Claude, and other AI apps, step by step: https://attim.link/docs/guides/set-up-your-ai
 - LLM reference: https://attim.link/llms.txt
 - Full LLM reference: https://attim.link/llms-full.txt
 - MCP endpoint: https://attim.link/mcp
@@ -50,7 +60,7 @@ Read the live docs:
 
 - at the first ATTIM-related interaction in a conversation
 - before saying a feature is unsupported
-- when the user asks about limits, auth, payments, variables, passwords, version history, or MCP setup
+- when the user asks about limits, prices, sign-in, saved content, passwords, version history, or MCP setup
 - when local skill text and live behavior appear to disagree
 
 If docs and live API behavior disagree, trust the live API behavior and report the mismatch.
@@ -132,29 +142,29 @@ npx attim whoami                                       # verify the stored token
 npx attim logout                                       # remove the local token (does not revoke it server-side)
 ```
 
-- `attim login` creates or rotates an account API token and stores it locally at `~/.config/attim/config.json` (override with `ATTIM_CONFIG_DIR`).
-- If the account already has an active token, `attim login` rotates it because ATTIM cannot reveal an existing raw token again.
-- Agents have no terminal to type a code in, so sign in in two steps. Ask the user for their email and run `attim login --email <email>`: it emails the code and exits 1 without signing in, by design, printing the finishing command. Ask the user for the code from that email, then run `attim login --email <email> --code <code>`. The CLI prints that command as `attim login ...`; run it the same way you ran step 1 (`npx attim` or `./scripts/login.sh`). Without `--email`, login stops before sending anything.
-- ATTIM emails one sign-in code per address per minute, shared by the CLI and browser sign-in. A second `attim login` within that minute sends no new code and points to the code already sent, which still works. If the user is waiting for a code, do not run step 1 again: ask them for the code from the first email (and to check spam), then run step 2.
-- A CLI older than 0.1.5 (`npx attim --version`) cannot finish this without a terminal: it asks for a new code even with `--code` (within the minute it stops with `ATTIM_EMAIL_COOLDOWN`; after it, the new code retires the one the user has), and without `--code` it waits for input it cannot read. Ask the user to run `npx attim login` in their own terminal instead.
-- `attim logout` does not revoke the server-side token; revoke it from `/settings/advanced` if needed.
+- `attim login` saves an account API token at `~/.config/attim/config.json` (override with `ATTIM_CONFIG_DIR`). An account has one active token, and signing in replaces it: anything else that used the old one, such as CI, needs the new one.
+- Agents have no terminal to type a code in, so sign in in two steps. Ask the user for their email and run `attim login --email <email>`: it emails the code and exits 3 without signing in, by design, printing the finishing command. Ask the user for the code from that email, then run `attim login --email <email> --code <code>`. The CLI prints that command as `attim login ...`; run it the same way you ran step 1 (`npx attim` or `./scripts/login.sh`). Without `--email`, login stops before sending anything.
+- A user who signs in to ATTIM with Google uses that same address here. The emailed code opens the same account.
+- A code works for 10 minutes. Each unused code makes the wait for the next one longer: 1 minute, then 2, 5, and 15, counted over an hour and shared by the CLI and the website. During the wait, `attim login` sends nothing and points to the code already sent. So while the user looks for a code, do not run step 1 again: ask them for the code from the first email (and to check spam), then run step 2. Only use a code the user gives you: 20 wrong ones in a day block codes for that address.
+- A CLI older than 0.1.5 (`npx attim --version`) cannot finish this without a terminal. Use `npx attim@latest` for both steps, or update it with `npm install -g attim@latest`.
+- `attim logout` only forgets the token on this computer. The user can revoke it at https://attim.link/settings/advanced.
 
 ### Publish
 
 ```bash
 npx attim publish ./dist
 npx attim publish index.html
-npx attim publish ./dist --slug my-site                    # owned site; requires account auth
+npx attim publish ./dist --slug my-site                    # choose the address; signed in on Hobby or Team
 npx attim publish ./dist --password "secret-password" --password-access-ttl 86400  # signed-in only
 npx attim publish ./dist --ttl 43200                        # expiry for a credential-free publish (60 to 43200 seconds)
-npx attim publish ./dist --workspace 1                      # publish into a workspace
+npx attim publish ./dist --workspace 1                      # publish into the user's Team, by its workspace ID
 npx attim publish ./dist --no-finalize                      # upload but leave the version pending
 npx attim publish ./dist --dry-run                          # validate locally, no network calls
 npx attim publish ./dist --include-dotfiles                 # also publish hidden files and folders
 npx attim publish ./dist --json                             # machine-readable JSON on stdout
 ```
 
-- Anonymous publishes receive generated slugs; explicit `--slug` requires account authentication.
+- ATTIM picks the slug for anonymous publishes and Free accounts. `--slug` needs a signed-in Hobby or Team account; otherwise the publish stops with exit code 3. A slug is 3 to 63 characters: lowercase letters, numbers, and hyphens, with a letter or number at both ends. If it is taken (exit code 5), ask the user for another.
 - Owned sites are permanent; anonymous sites expire after up to 12 hours.
 - A saved CLI login makes `publish` an owned publish; `--ttl` is rejected for that publish.
 - `--no-finalize` requires a later `finalize` command to make the version live.
@@ -177,8 +187,9 @@ npx attim update my-site ./dist --no-finalize
 
 ```bash
 npx attim clone source-site --ttl 43200                     # anonymous copy with a new claim token
-npx attim fork source-site --slug my-copy                   # owned copy; requires account auth
-npx attim fork source-site --workspace 1                    # owned copy into a workspace
+npx attim fork source-site                                  # owned copy; needs a signed-in account
+npx attim fork source-site --slug my-copy                   # the same at an address you choose; Hobby or Team
+npx attim fork source-site --workspace 1                    # owned copy in the user's Team
 ```
 
 - `clone` creates a new anonymous site with independent storage and its own one-time `claimToken`.
@@ -189,7 +200,7 @@ npx attim fork source-site --workspace 1                    # owned copy into a 
 
 ```bash
 npx attim finalize my-site 12 --claim-token ANONYMOUS_CLAIM_TOKEN
-npx attim delete my-site --token attim_uat_...
+npx attim delete my-site
 npx attim info my-site
 npx attim list
 npx attim list --workspace 1
@@ -228,7 +239,7 @@ npx attim restore my-site 12
 - `preview` prints a private, one-use URL. Open it within 60 seconds; its preview session lasts 15 minutes. Treat the URL as sensitive.
 - `download` saves a ZIP and will not overwrite an existing file.
 - `restore` copies the selected version's files into a **new, unnamed version ID** and makes that copy live. The source version and its name stay intact. If another publish changes the live version first, refresh the history and retry.
-- These commands require an account API token. Personal project owners can read, rename, and restore. Team owners and editors can read, rename, and restore; Team viewers can list, preview, and download. Frozen Team workspaces remain readable but cannot publish, rename, or restore. Removed members lose access.
+- These commands require an account API token. Personal project owners can read, rename, and restore. Team owners and editors can read, rename, and restore; Team viewers can list, preview, and download. A frozen Team stays readable but cannot publish, rename, or restore. Removed members lose access.
 
 ### Claim anonymous sites
 
@@ -240,9 +251,9 @@ npx attim claim my-site --workspace 1
 
 Claiming converts an anonymous site into an owned site. The CLI reuses the locally saved claim token from the original publish. After claiming, the site becomes permanent and account-managed. `claim --all` reports every saved site, keeps going when one fails, keeps the failed ones for another try, and forgets the ones that expired or were claimed already.
 
-### Public variables
+### Public variables (saved content)
 
-Public variables let claimed sites change browser-visible values without re-uploading files. Placeholders like `{{ vars.PRODUCT_NAME }}` in text files are replaced at serve time.
+Public variables let claimed sites change browser-visible values without re-uploading files. The dashboard lists them as saved content on the project's **Content** tab. Placeholders like `{{ vars.PRODUCT_NAME }}` in text files are replaced at serve time.
 
 ```bash
 npx attim variables list my-site
@@ -254,7 +265,7 @@ Use variables only for values that are safe to expose in source, JavaScript, sty
 
 ### Profile (link in bio)
 
-Each ATTIM account has one profile: a public page at `<handle>.attim.link` that works as a link in bio. Every profile has the same structure: name, bio, avatar, and optional social icons; up to 2 pinned links on top; the rest of the links; then a Projects section with the user's own ATTIM sites. ATTIM renders the page itself; the owner customizes only the theme (a preset plus colors, font, button shape/fill/shadow, and background). Link and project clicks are counted, and on paid plans the unpinned links are ordered by what visitors click. Free profiles show a small "Made with ATTIM" badge.
+Each ATTIM account has one profile: a public page at `<handle>.attim.link` that works as a link in bio. Every profile has the same structure: name, bio, avatar, and optional social icons; up to 2 pinned links on top; the rest of the links; then a Projects section with the user's own ATTIM sites. ATTIM renders the page itself; the owner customizes only the theme (a preset plus colors, font, button shape/fill/shadow, and background). Links and projects keep the order the owner gives them, and clicks on both are counted. Free profiles show a small "Made with ATTIM" badge.
 
 The handle is free on every plan; on Free it can change once a week, and the old address redirects for 30 days. The profile is public and can appear in search results unless the user turns that off; it cannot be password-protected and does not count toward the plan's project limit. Projects stay hidden from search unless the user turns search on for each one.
 
@@ -273,7 +284,7 @@ Profiles and other managed link pages refuse new file uploads and version restor
 
 ### Custom link pages (developers)
 
-A custom link page is a claimed site whose HTML contains `{{ attim.links.pinned }}` and `{{ attim.links.smart }}`. ATTIM stores the links with the project, renders them at serve time as `<a class="attim-link">` buttons, counts clicks through a same-site redirect, and lets the owner change links without republishing. Pinned links (at most 2) stay on top in the owner's order; the rest are Smart links. Up to 50 links, public `http(s)` destinations only.
+A custom link page is a claimed site whose HTML contains `{{ attim.links.pinned }}` and `{{ attim.links.smart }}`. ATTIM stores the links with the project, renders them at serve time as `<a class="attim-link">` buttons, counts clicks through a same-site redirect, and lets the owner change links without republishing. Pinned links (at most 2) stay on top, and the rest (`smart` in commands and tools) follow in the owner's order. Up to 50 links, public `http(s)` destinations only.
 
 ```bash
 npx attim links list my-links
@@ -337,11 +348,11 @@ npx attim list        # lists owned sites visible to the saved token
 | Option | Meaning |
 | --- | --- |
 | `--base-url <url>` | ATTIM base URL. Defaults to `https://attim.link` or `ATTIM_BASE_URL`. |
-| `--token <token>` | Account API token. Defaults to `ATTIM_API_TOKEN`, then the token saved by `attim login`. |
+| `--token <token>` | Account API token. Defaults to `ATTIM_API_TOKEN`, then the token saved by `attim login`. Prefer those two: a token on the command line stays in shell history. |
 | `--claim-token <token>` | Anonymous site management token. Defaults to `ATTIM_CLAIM_TOKEN`. |
 | `--ttl <seconds>` | TTL for anonymous publishes or clones, from 60 to 43200 seconds. |
-| `--slug <slug>` | Explicit destination slug for authenticated publishes or forks. |
-| `--workspace <id>` | Target workspace for publish, fork, list, claim, and insights. |
+| `--slug <slug>` | Chosen address for a publish or fork, on Hobby or Team. |
+| `--workspace <id>` | The user's Team, by its workspace ID, for publish, fork, list, claim, and insights. `GET /api/workspaces` lists the IDs. |
 | `--access-ttl <seconds>` | Password unlock duration for `password enable`. |
 | `--password-access-ttl <seconds>` | Password unlock duration when enabling protection during publish. |
 | `--json` | Machine-readable JSON on stdout. Errors are JSON on stderr. |
@@ -405,10 +416,10 @@ Do not create a second slug; the user asked to keep the URL.
 ```bash
 ./scripts/login.sh --email you@example.com                # emails a code; ask the user for it
 ./scripts/login.sh --email you@example.com --code 123456  # signs in with that code
-npx attim publish ./dist --slug my-site
+npx attim publish ./dist
 ```
 
-Explicit slugs require account authentication. Owned sites never expire.
+Owned sites never expire. On Hobby or Team, add `--slug my-site` to choose the address.
 
 ### Protect a page
 
@@ -437,7 +448,7 @@ Placeholders (`{{ vars.API_BASE_URL }}`) are replaced at serve time. Only use va
 
 When you publish a calculator, a dashboard with filters, a form, or another interactive page, you can register WebMCP tools in its script so AI agents in the browser can use it instead of clicking around: https://attim.link/docs/features/agent-tools. Keep it static: tools run in the visitor's browser, and everything in the page, public variables included, is public, so never put API keys or secrets in a tool.
 
-### Clone a demo into a workspace
+### Copy a demo into the user's Team
 
 ```bash
 npx attim fork source-site --workspace 1
@@ -456,14 +467,14 @@ Use the listed permanent ID. Renaming changes only the label. To return its file
 
 ### CI publishing
 
-Export an account API token and publish without interaction:
+Publish the site once, then let every run update it, so the link stays the same. `publish` would make a new site each time.
 
 ```bash
-export ATTIM_API_TOKEN=attim_uat_...
-npx attim publish ./dist --slug ci-preview
+export ATTIM_API_TOKEN=attim_uat_...   # from the CI secret store
+npx attim update my-site ./dist
 ```
 
-Never print or commit the token; use the CI secret store.
+Never print or commit the token. A later `attim login` to the same account replaces it, so give CI the new one afterwards.
 
 ### Claim token lost
 
@@ -481,7 +492,7 @@ For owned sites and account tools, connect an ATTIM account through the MCP host
 
 Modern MCP clients use `server/discover` and send protocol metadata and authentication on each request; no MCP session is created. Older clients using `initialize` may receive a session token in the response body or `Mcp-Session-Token` header. Preserve it for later tool calls and close it with `DELETE /mcp` when needed. OAuth clients send their access token on each call.
 
-Without a connected account, `publish_site` and `copy_site` create temporary sites that last up to 12 hours. Tell the user how long the link stays live and offer to keep it by email with `claim_site`. Do not make a temporary site for a user who is signed in.
+Without a connected account, `publish_site` and `copy_site` create temporary sites that last up to 12 hours. Tell the user how long the link stays live and offer to keep it by email with `claim_site`. Do not make a temporary site for a user who is signed in. If a tool answers `429` before the user has published much, others share their address (see [Limits](#limits-and-validation)): offer to connect their account instead of waiting.
 
 Available MCP tools:
 
@@ -509,7 +520,7 @@ Available MCP tools:
 | `list_links` | List a link page's links, ids, and visible positions | Yes |
 | `edit_links` | Add, update, move, or remove a few links; the others stay as they are; all saved or none | Yes; owner or editor |
 | `set_links` | Replace every link on a link page; pass ids to keep click history | Yes; owner or editor |
-| `get_link_stats` | Profile or link page views and visitors (as in Insights), clicks per day, each link's clicks and click rate, and position reasons | Yes |
+| `get_link_stats` | Profile or link page views and visitors (as in Insights), clicks per day, and each link's clicks and click rate | Yes |
 | `get_insights` | Page views and visitors from people, AI assistants and AI crawlers (by name) and other bots counted apart, and top sites, referrers, and countries, for every site or one | Yes; Hobby or Team plan |
 | `get_profile` | Identify the connected account | Yes |
 
@@ -521,7 +532,7 @@ MCP file arguments are inline objects with `path` and either `content` or `conte
 
 For version tools, use the project `slug` and the permanent `versionId` returned by `list_versions({"slug":"my-site"})`. To name version 12, call `rename_version({"slug":"my-site","versionId":"12","name":"Before redesign"})`; pass `name: null` to clear it. `preview_version` returns a one-use URL. `download_version` returns an `attim://versions/{slug}/{versionId}/download` resource link; read that resource with account authentication to receive the ZIP as base64 `application/zip` content. Do not treat the URI as a public download URL.
 
-When the user asks how a page or their sites are doing, call `get_insights` with the site's `slug` or link, or with no slug for every site; `days` is 7, 30, or 90 (30 by default) and `workspaceId` reads a team Workspace. Report people first (`pageViews` and `visitors` count people only, as do `topSites`, `topReferrers`, and `topCountries`), then AI assistants (`aiAgents.assistants`: someone asked an AI such as ChatGPT to read the page), then AI crawlers (`aiAgents.crawlers`: collected for AI search or training), each with its `topAgents` entries by `kind`, then `bots`. On `ATTIM_ANALYTICS_PLAN_REQUIRED`, pass the hint on: Insights come with the Hobby and Team plans.
+When the user asks how a page or their sites are doing, call `get_insights` with the site's `slug` or link, or with no slug for every site; `days` is 7, 30, or 90 (30 by default) and `workspaceId` reads the user's Team. Report people first (`pageViews` and `visitors` count people only, as do `topSites`, `topReferrers`, and `topCountries`), then AI assistants (`aiAgents.assistants`: someone asked an AI such as ChatGPT to read the page), then AI crawlers (`aiAgents.crawlers`: collected for AI search or training), each with its `topAgents` entries by `kind`, then `bots`. On `ATTIM_ANALYTICS_PLAN_REQUIRED`, pass the hint on: Insights come with the Hobby and Team plans.
 
 Before `restore_version`, use `list_versions` to get `currentVersionId`, then call `restore_version({"slug":"my-site","versionId":"12","expectedCurrentVersionId":"<currentVersionId>"})`. The expected ID protects against overwriting a newer publish. On conflict, list again and ask the user to reconsider the now-current version before retrying.
 
@@ -544,32 +555,28 @@ On `ATTIM_EDIT_NO_MATCH` or `ATTIM_EDIT_AMBIGUOUS`, read or `search` again and f
 
 ## MCP setup examples
 
-Claude Code:
+Add the address without a token. The app opens ATTIM's sign-in page when it first needs the user's account.
+
+Claude Code, then `/mcp` to sign in:
 
 ```bash
-claude mcp add --transport http attim https://attim.link/mcp --header "Authorization: Bearer <ATTIM_API_TOKEN>"
+claude mcp add --transport http attim https://attim.link/mcp
 ```
 
-Cursor:
+Grok Build (called Cursor until November 2026):
 
-```json
-{
-  "mcpServers": {
-    "attim": {
-      "url": "https://attim.link/mcp",
-      "headers": { "Authorization": "Bearer attim_uat_..." }
-    }
-  }
-}
+```bash
+grok mcp add --transport http attim https://attim.link/mcp
 ```
 
-Codex:
+Codex, in `~/.codex/config.toml`, then `codex mcp login attim`:
 
 ```toml
 [mcp_servers.attim]
 url = "https://attim.link/mcp"
-http_headers = { Authorization = "Bearer attim_uat_..." }
 ```
+
+For ChatGPT, Claude, VS Code, and the rest, follow https://attim.link/docs/guides/set-up-your-ai and https://attim.link/docs/features/mcp#setup-examples: ChatGPT and Claude each have one setting to get right. Where nobody can open a browser, such as CI, send an account API token as `Authorization: Bearer <token>` instead.
 
 ## Raw API fallback
 
@@ -583,7 +590,7 @@ Create or update flow:
 2. Include root `index.html`.
 3. Create with `POST https://attim.link/api/publish`, or update with `PUT https://attim.link/api/publish/:slug`.
 4. Save `slug`, `siteUrl`, `upload.versionId`, `upload.uploads[]`, and `claimToken` when present.
-5. Upload every file with the returned upload target's exact method, URL, and headers.
+5. Upload every file with the returned upload target's exact method, URL, and headers. Start within 10 minutes, and send exactly the `size` and `contentType` you declared.
 6. Finalize with `POST https://attim.link/api/publish/:slug/finalize` and the returned `versionId`.
 7. For a temporary site made by the CLI or MCP, send its `claimToken` in the `X-ATTIM-Claim-Token` header or the JSON body.
 
@@ -630,6 +637,7 @@ POST   /api/publish
 GET    /api/publish/:slug
 PUT    /api/publish/:slug
 PATCH  /api/publish/:slug/metadata
+PATCH  /api/publish/:slug/search-indexing           # { enabled: true } lets search engines list the site
 DELETE /api/publish/:slug
 POST   /api/publish/:slug/finalize
 POST   /api/publish/:slug/clone
@@ -657,7 +665,7 @@ PATCH  /api/publish/:slug/versions/:versionId
 POST   /api/publish/:slug/versions/:versionId/preview
 GET    /api/publish/:slug/versions/:versionId/download
 POST   /api/publish/:slug/versions/:versionId/restore
-POST   /api/auth/request-code                       # emails a sign-in code; one per address per minute
+POST   /api/auth/request-code                       # emails a sign-in code; the wait for another grows from 1 to 15 minutes
 POST   /api/auth/verify-code
 GET    /api/auth/me
 GET    /api/access/token
@@ -667,7 +675,7 @@ DELETE /api/access/token
 GET    /api/plan
 GET    /api/public/plans
 GET    /api/workspaces
-POST   /api/workspaces/:workspaceId/invitations     # emails an invitation; one per workspace and address per minute
+POST   /api/workspaces/:workspaceId/invitations     # emails an invitation; one per address a minute, 20 a day per Team
 GET    /api/analytics
 GET    /api/public/stats
 POST   /api/support-requests
@@ -678,17 +686,25 @@ DELETE /mcp
 
 ## Limits and validation
 
+| | Signed in | Not signed in, MCP | Not signed in, CLI |
+| --- | --- | --- | --- |
+| Files in one publish | 200 | 50 | 100 |
+| Total size of one publish | 20 MiB | 5 MiB | 3 MiB |
+| Publishes, updates, edits, and copies a day | No limit | 10 | 3 |
+
+Without an account, the limits count per internet address, and a new day starts at midnight UTC. ChatGPT and Claude connect from their own servers, so their signed-out users share one allowance. Signing in gives the user their own.
+
+A Free account keeps up to 5 sites, 1 of them with a password. The profile does not count.
+
 - Static files only.
 - Root `index.html` is required for directory publishes.
 - Single-file publishes are uploaded as `index.html`.
-- Maximum files per publish: `200`.
-- Maximum total publish size: `20 MiB`.
 - Anonymous `ttlSeconds`: default `43200` (12 hours); min `60`; max `43200`.
 - Owned sites are permanent and do not expire.
 - Paths must be relative and traversal-safe.
 - Duplicate normalized paths are rejected.
 - Finalize verifies uploaded files before promotion.
-- Emails: at most one of each kind per address per minute. Sign-in codes and links share one wait per address across the CLI and browser; claim links wait per site and address; workspace invitations per workspace and address. During the wait, `POST /api/auth/request-code`, `POST /api/auth/magic-link/request`, `POST /api/publish/:slug/request-claim-link` (and MCP `claim_site` with an `email`), and `POST /api/workspaces/:workspaceId/invitations` send nothing and return `429` with `code: "ATTIM_EMAIL_COOLDOWN"`, `retryAfterSeconds`, and a `Retry-After` header. The code, link, or invitation already emailed keeps working.
+- Emails: at most one of each kind per address per minute. Sign-in codes and links share one wait per address across the CLI and browser, and it grows (see [Authentication](#authentication)); claim links wait per site and address; Team invitations per Team and address, up to 20 a day per Team (then `ATTIM_INVITATION_LIMIT`), and each works for 7 days. During the wait, `POST /api/auth/request-code`, `POST /api/auth/magic-link/request`, `POST /api/publish/:slug/request-claim-link` (and MCP `claim_site` with an `email`), and `POST /api/workspaces/:workspaceId/invitations` send nothing and return `429` with `code: "ATTIM_EMAIL_COOLDOWN"`, `retryAfterSeconds`, and a `Retry-After` header. The code, link, or invitation already emailed keeps working until it expires.
 
 Check live docs before treating these limits as permanent product facts.
 
@@ -704,7 +720,7 @@ For anonymous publishes, return:
 - `claimToken` if the tool returned it
 - expiry information if present
 
-After an anonymous MCP publish, tell the user how long the link stays live and ask for their email to keep it. When they give it, call `claim_site` with the slug, `claimToken`, and `email`. ATTIM emails them a **Keep this link** button that keeps the site and creates their free account; it works for a few minutes, and a new email can be sent until the site expires. Keeping it this way doesn't connect the chat to their account: to change the site later, they sign in to ATTIM when asked.
+After an anonymous MCP publish, tell the user how long the link stays live and ask for their email to keep it. When they give it, call `claim_site` with the slug, `claimToken`, and `email`. ATTIM emails them a **Keep this link** button that keeps the site and creates their free account; it works for 10 minutes, and a new email can be sent until the site expires. Keeping it this way doesn't connect the chat to their account: to change the site later, they sign in to ATTIM when asked.
 
 For claimed-site publishes or mutations, return:
 
@@ -722,7 +738,7 @@ If command output is long or may be truncated, print or save the handoff fields 
 - Do not publish a parent folder that contains the site folder. Publish the folder that directly contains `index.html`.
 - Do not put secrets in public variables, uploaded static files, client-side configuration, or WebMCP tools.
 - Do not assume ATTIM runs backend code.
-- Do not use `--slug` without account authentication.
+- Do not use `--slug` without a signed-in Hobby or Team account.
 - Do not use `--ttl` for owned sites; owned sites are permanent.
 - Do not create a new slug when the user asked to update an existing site.
 - Do not rebuild a site from scratch, or resend every file with `update_site`, when the user asked to change part of it; use `read_site` and `edit_site`.
