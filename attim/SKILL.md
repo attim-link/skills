@@ -17,7 +17,7 @@ description: >
 
 # ATTIM
 
-**Skill version: 2.14.0**
+**Skill version: 2.14.1**
 
 ATTIM lets agents publish static artifacts to live URLs at `{slug}.attim.link`.
 
@@ -331,6 +331,7 @@ printf '%s' "$SITE_PASSWORD" | npx attim password enable my-site --password-stdi
 npx attim password disable my-site
 ```
 
+- A new password needs at least 6 characters; a shorter one is refused with `ATTIM_INVALID_PASSWORD`. A shorter one set earlier keeps working until it is changed.
 - `--access-ttl` (or `--password-access-ttl` at publish time) controls how long a successful password unlock lasts, in seconds. If omitted, ATTIM chooses the duration.
 - The password can be an argument, `--password-stdin` (for `password enable` and `publish`), or `ATTIM_SITE_PASSWORD` (for `password enable`). Prefer stdin in scripts.
 - Do not invent or reveal passwords in summaries. If a password is user-provided, acknowledge that protection is enabled without repeating the secret unless the user explicitly needs it restated.
@@ -704,7 +705,7 @@ A Free account keeps up to 5 sites, 1 of them with a password. The profile does 
 - Paths must be relative and traversal-safe.
 - Duplicate normalized paths are rejected.
 - Finalize verifies uploaded files before promotion.
-- Emails: at most one of each kind per address per minute. Sign-in codes and links share one wait per address across the CLI and browser, and it grows (see [Authentication](#authentication)); claim links wait per site and address; Team invitations per Team and address, up to 20 a day per Team (then `ATTIM_INVITATION_LIMIT`), and each works for 7 days. During the wait, `POST /api/auth/request-code`, `POST /api/auth/magic-link/request`, `POST /api/publish/:slug/request-claim-link` (and MCP `claim_site` with an `email`), and `POST /api/workspaces/:workspaceId/invitations` send nothing and return `429` with `code: "ATTIM_EMAIL_COOLDOWN"`, `retryAfterSeconds`, and a `Retry-After` header. The code, link, or invitation already emailed keeps working until it expires.
+- Emails: at most one of each kind per address per minute. Sign-in codes and links share one wait per address across the CLI and browser, and it grows (see [Authentication](#authentication)); claim links wait per site and address; Team invitations per Team and address, up to 20 a day per Team (then `ATTIM_INVITATION_LIMIT`), and each works for 7 days. During the wait, `POST /api/auth/request-code`, `POST /api/auth/magic-link/request`, `POST /api/publish/:slug/request-claim-link` (and MCP `claim_site` with an `email`), and `POST /api/workspaces/:workspaceId/invitations` send nothing and return `429` with `code: "ATTIM_EMAIL_COOLDOWN"`, `retryAfterSeconds`, and a `Retry-After` header. The code, link, or invitation already emailed keeps working until it expires. A temporary site also gets at most 5 claim links a day (then `429 ATTIM_CLAIM_EMAIL_LIMIT`), and ATTIM limits how many sign-in emails go out in an hour (then `429 ATTIM_SIGN_IN_EMAIL_LIMIT`); both answer with `retryAfterSeconds`.
 
 Check live docs before treating these limits as permanent product facts.
 
@@ -720,7 +721,7 @@ For anonymous publishes, return:
 - `claimToken` if the tool returned it
 - expiry information if present
 
-After an anonymous MCP publish, tell the user how long the link stays live and ask for their email to keep it. When they give it, call `claim_site` with the slug, `claimToken`, and `email`. ATTIM emails them a **Keep this link** button that keeps the site and creates their free account; it works for 10 minutes, and a new email can be sent until the site expires. Keeping it this way doesn't connect the chat to their account: to change the site later, they sign in to ATTIM when asked.
+After an anonymous MCP publish, tell the user how long the link stays live and ask for their email to keep it. When they give it, call `claim_site` with the slug, `claimToken`, and `email`. ATTIM emails them a **Keep this link** button that keeps the site and creates their free account; it works for 10 minutes, and a new email can be sent until the site expires, up to 5 a day. Keeping it this way doesn't connect the chat to their account: to change the site later, they sign in to ATTIM when asked.
 
 For claimed-site publishes or mutations, return:
 
@@ -747,7 +748,7 @@ If command output is long or may be truncated, print or save the handoff fields 
 - Do not reuse a preview URL or share it publicly; request a fresh preview when needed.
 - Do not restore from a stale `currentVersionId`; list versions again after a conflict.
 - Never print, commit, or paste account tokens into public files.
-- Do not retry a sign-in code, sign-in link, claim-link, or invitation request that returned `429 ATTIM_EMAIL_COOLDOWN`. Ask the user to use the code or link already emailed, or wait `retryAfterSeconds`; a new sign-in code retires the previous one.
+- Do not retry a sign-in code, sign-in link, claim-link, or invitation request that returned `429 ATTIM_EMAIL_COOLDOWN`. Ask the user to use the code or link already emailed, or wait `retryAfterSeconds`; a new sign-in code retires the previous one. After `ATTIM_SIGN_IN_EMAIL_LIMIT` or `ATTIM_CLAIM_EMAIL_LIMIT`, tell the user what the message says and don't ask again before `retryAfterSeconds` is over.
 - Do not hand-write tracked links on a link page; render them with `{{ attim.links.* }}` placeholders.
 - Do not use `set_links` for a change to one or a few links; use `edit_links`. When you do use `set_links`, pass ids from `list_links`; omitted links are deleted with their click counts.
 - Do not remove a link or delete a profile without telling the user that its click counts go too; hiding a link keeps them.
