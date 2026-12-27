@@ -17,7 +17,7 @@ description: >
 
 # ATTIM
 
-**Skill version: 2.14.1**
+**Skill version: 2.14.2**
 
 ATTIM lets agents publish static artifacts to live URLs at `{slug}.attim.link`.
 
@@ -583,7 +583,7 @@ For ChatGPT, Claude, VS Code, and the rest, follow https://attim.link/docs/guide
 
 Use this only when CLI and MCP are not viable. Full reference: https://attim.link/docs/api.
 
-The HTTP API needs an account API token on each request (`Authorization: Bearer attim_uat_...`). Without an account, use the CLI or MCP: temporary publishing over plain HTTP asks for a browser check that scripts can't pass (`ATTIM_TURNSTILE_REQUIRED`).
+The HTTP API needs an account API token on each request (`Authorization: Bearer attim_uat_...`). Without an account, use the CLI or MCP: temporary publishing and sign-in emails (`POST /api/auth/request-code`) over plain HTTP ask for a browser check that scripts can't pass (`ATTIM_TURNSTILE_REQUIRED`). To sign in with an emailed code, use `attim login`.
 
 Create or update flow:
 
@@ -666,7 +666,7 @@ PATCH  /api/publish/:slug/versions/:versionId
 POST   /api/publish/:slug/versions/:versionId/preview
 GET    /api/publish/:slug/versions/:versionId/download
 POST   /api/publish/:slug/versions/:versionId/restore
-POST   /api/auth/request-code                       # emails a sign-in code; the wait for another grows from 1 to 15 minutes
+POST   /api/auth/request-code                       # emails a sign-in code; needs a browser check, so use `attim login`; the wait for another grows from 1 to 15 minutes
 POST   /api/auth/verify-code
 GET    /api/auth/me
 GET    /api/access/token
